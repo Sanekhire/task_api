@@ -1,0 +1,89 @@
+---
+openapi: 3.0.1
+info:
+  title: Task Tracker API
+  version: v1
+paths:
+  "/api/v1/tasks":
+    get:
+      summary: Lists tasks in a calendar window
+      tags:
+      - Tasks
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: Authorization
+        in: header
+        schema:
+          type: string
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: statuses[]
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        required: false
+      responses:
+        '200':
+          description: tasks found
+    post:
+      summary: Creates a task
+      tags:
+      - Tasks
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: Authorization
+        in: header
+        schema:
+          type: string
+      responses:
+        '201':
+          description: task created
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                task:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    description:
+                      type: string
+                    scheduled_at:
+                      type: string
+                      format: date-time
+                    status:
+                      type: string
+                  required:
+                  - title
+                  - scheduled_at
+              required:
+              - task
+servers:
+- url: http://{defaultHost}
+  variables:
+    defaultHost:
+      default: localhost:3000
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas: {}
+security:
+- bearerAuth: []
