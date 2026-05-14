@@ -25,6 +25,7 @@ services:
       POSTGRES_USER: task_api
       POSTGRES_PASSWORD: task_api
       JWT_SECRET: development-secret
+      SOLID_QUEUE_IN_PUMA: "true"
       TZ: Europe/Moscow
     ports:
       - "3000:3000"

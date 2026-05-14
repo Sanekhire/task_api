@@ -63,3 +63,10 @@
 - Перед commit выполнены проверки: `RAILS_ENV=test bundle exec rspec` — 41 examples, 0 failures; `bundle exec rubocop` — 79 files, no offenses; `bash -n bin/docker-entrypoint`; `docker compose config`; `RAILS_ENV=test bundle exec rails rswag:specs:swaggerize` — 27 examples, 0 failures.
 - Замечаний по текущему diff не найдено. Выполнен commit `19a2d1a` с изменениями: `Enhance task API workflows`.
 - После commit обновлены `README.md` и `AGENTS.md` на основании зафиксированного состояния проекта.
+- Пользователь попросил подготовить Solid Queue recurring задачи для ежедневной отметки просроченных `TaskEvent` как `missed` и еженедельной генерации окна планирования.
+- Добавлен `TaskEvents::MaterializeWindowJob`; `config/recurring.yml` теперь содержит расписания для `MaterializeMissedJob` каждый день в `00:00` и `MaterializeWindowJob` каждое воскресенье в `00:00` для development и production.
+- В development включен `:solid_queue` adapter и отдельное подключение `queue`; в `config/database.yml` добавлена development queue DB `task_api_development_queue`.
+- Добавлены specs для `MaterializeWindowJob` и проверки recurring schedule через Fugit.
+- Проверки: `RAILS_ENV=test bundle exec rspec` — 46 examples, 0 failures; `bundle exec rubocop` — 82 files, no offenses; `RAILS_ENV=development bundle exec rails db:prepare`; `RAILS_ENV=development bundle exec rails runner 'abort(SolidQueue::Configuration.new.error_messages) unless SolidQueue::Configuration.new.valid?'`.
+- Пользователь попросил включить Solid Queue supervisor внутри Puma для web-контейнера, чтобы проверить выполнение recurring задач.
+- В `compose.yaml` для сервиса `web` добавлен `SOLID_QUEUE_IN_PUMA: "true"`.

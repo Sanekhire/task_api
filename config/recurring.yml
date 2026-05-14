@@ -9,7 +9,21 @@
 #     priority: 2
 #     schedule: at 5am every day
 
+development:
+  materialize_missed_task_events:
+    class: TaskEvents::MaterializeMissedJob
+    schedule: every day at 00:00
+  materialize_planning_window_task_events:
+    class: TaskEvents::MaterializeWindowJob
+    schedule: every sunday at 00:00
+
 production:
+  materialize_missed_task_events:
+    class: TaskEvents::MaterializeMissedJob
+    schedule: every day at 00:00
+  materialize_planning_window_task_events:
+    class: TaskEvents::MaterializeWindowJob
+    schedule: every sunday at 00:00
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12
