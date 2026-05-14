@@ -35,10 +35,14 @@ module Tasks
     end
 
     def materialize_events
+      from = Time.zone.today
+      to = [31.days.from_now.to_date, TaskEvents::Calendar.local_date(task.scheduled_at)].min
+      return if to < from
+
       TaskEvents::MaterializeWindow.new(
         user: task.user,
-        from: Time.zone.today,
-        to: 31.days.from_now.to_date,
+        from:,
+        to:,
         scope: Task.where(id: task.id)
       ).call
     end

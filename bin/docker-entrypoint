@@ -1,8 +1,24 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
+rails_server_command() {
+  local previous=""
+
+  for argument in "$@"; do
+    if [ "${previous}" = "./bin/rails" ] && [ "${argument}" = "server" ]; then
+      return 0
+    fi
+
+    previous="${argument}"
+  done
+
+  return 1
+}
+
+# If running the Rails server then apply any pending migrations before boot.
+if rails_server_command "$@"; then
+  if ! ./bin/rails db:abort_if_pending_migrations > /dev/null 2>&1; then
+    ./bin/rails db:migrate
+  fi
 fi
 
 exec "${@}"

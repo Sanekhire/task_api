@@ -7,6 +7,8 @@ module Tasks
     end
 
     def call
+      validate_editable_status!
+
       Task.transaction do
         task.update!(attributes)
         update_recurrence_rule if recurrence_rule_attributes
@@ -17,6 +19,12 @@ module Tasks
     private
 
     attr_reader :task, :attributes, :recurrence_rule_attributes
+
+    def validate_editable_status!
+      return if task.status_new?
+
+      raise ArgumentError, "task fields can only be updated while task is new"
+    end
 
     def update_recurrence_rule
       if recurrence_rule_attributes.blank?

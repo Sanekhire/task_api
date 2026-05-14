@@ -46,8 +46,8 @@ module TaskEvents
 
     def recurring_dates(task)
       rule = task.recurrence_rule
-      start_date = [rule.starts_on || Calendar.local_date(task.scheduled_at), from].max
-      end_date = [rule.ends_on || to, to].min
+      start_date = [recurrence_start_date(task, rule), from].max
+      end_date = [rule.ends_on, to, Calendar.local_date(task.scheduled_at)].compact.min
       return [] if start_date > end_date
 
       (start_date..end_date).select { |date| occurs_on?(rule, date, task) }
@@ -56,7 +56,7 @@ module TaskEvents
     def occurs_on?(rule, date, task)
       case rule.kind
       when "daily"
-        start_date = rule.starts_on || Calendar.local_date(task.scheduled_at)
+        start_date = recurrence_start_date(task, rule)
         ((date - start_date).to_i % rule.interval).zero?
       when "monthly_day"
         date.day == rule.day_of_month
@@ -67,6 +67,10 @@ module TaskEvents
       else
         false
       end
+    end
+
+    def recurrence_start_date(task, rule)
+      rule.starts_on || Calendar.local_date(task.created_at || Time.current)
     end
 
     def materialize_event(task, date)

@@ -13,10 +13,11 @@ module Tasks
     def call
       validate_window!
 
-      relation = scope
-                 .left_joins(:task_events)
+      base_relation = scope.left_joins(:task_events)
+      relation = base_relation
+                 .where(tasks: { scheduled_at: window_range })
+                 .or(base_relation.where(task_events: { scheduled_at: window_range }))
                  .includes(:tags, :recurrence_rule, :task_events)
-                 .where(task_events: { scheduled_at: from.all_day.begin..to.all_day.end })
                  .distinct
       relation = relation.where(status: statuses) if statuses.present?
       relation.order(:scheduled_at)
@@ -25,6 +26,10 @@ module Tasks
     private
 
     attr_reader :scope, :from, :to, :statuses
+
+    def window_range
+      from.all_day.begin..to.all_day.end
+    end
 
     def validate_window!
       raise ArgumentError, "from must be before to" if from > to

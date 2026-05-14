@@ -47,32 +47,402 @@ paths:
         in: header
         schema:
           type: string
+      - name: task[title]
+        in: query
+        required: true
+        schema:
+          type: string
+          default: Call patient
+      - name: task[description]
+        in: query
+        required: false
+        schema:
+          type: string
+          default: Confirm appointment
+      - name: task[scheduled_at]
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+          example: '2026-05-14T10:00:00+03:00'
+      - name: task[status]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - new
+          - active
+          - completed
+          - cancelled
+          - archived
+          default: new
+      - name: task[tag_ids][]
+        in: query
+        required: false
+        description: 'Tag IDs. Seeded protected tags: 1=отчетность, 2=операции, 3=звонок.'
+        schema:
+          type: array
+          items:
+            type: integer
+            enum:
+            - 1
+            - 2
+            - 3
+          default: []
+        style: form
+        explode: true
+      - name: task[recurrence_rule][kind]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - daily
+          - monthly_day
+          - specific_dates
+          - month_day_parity
+          default: daily
+      - name: task[recurrence_rule][interval]
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 1
+          minimum: 1
+      - name: task[recurrence_rule][day_of_month]
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 31
+      - name: task[recurrence_rule][parity]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - even
+          - odd
+      - name: task[recurrence_rule][starts_on]
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: task[recurrence_rule][ends_on]
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: task[recurrence_rule][dates][]
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: date
+          default: []
+        style: form
+        explode: true
       responses:
         '201':
           description: task created
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                task:
-                  type: object
-                  properties:
-                    title:
-                      type: string
-                    description:
-                      type: string
-                    scheduled_at:
-                      type: string
-                      format: date-time
-                    status:
-                      type: string
-                  required:
-                  - title
-                  - scheduled_at
-              required:
-              - task
+  "/api/v1/tasks/{id}":
+    patch:
+      summary: Updates task fields
+      tags:
+      - Tasks
+      security:
+      - bearerAuth: []
+      description: Task fields can be updated only while the task status is new.
+      parameters:
+      - name: Authorization
+        in: header
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: task[title]
+        in: query
+        required: false
+        schema:
+          type: string
+          default: Updated task title
+      - name: task[description]
+        in: query
+        required: false
+        schema:
+          type: string
+          default: Updated task description
+      - name: task[scheduled_at]
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+          example: '2026-05-14T14:00:00+03:00'
+      - name: task[recurrence_rule][kind]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - daily
+          - monthly_day
+          - specific_dates
+          - month_day_parity
+      - name: task[recurrence_rule][interval]
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: task[recurrence_rule][day_of_month]
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 31
+      - name: task[recurrence_rule][parity]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - even
+          - odd
+      - name: task[recurrence_rule][starts_on]
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: task[recurrence_rule][ends_on]
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: task[recurrence_rule][dates][]
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: date
+        style: form
+        explode: true
+      responses:
+        '200':
+          description: task updated
+        '400':
+          description: task is not editable after new status
+  "/api/v1/tasks/{id}/status":
+    patch:
+      summary: Changes task status
+      tags:
+      - Tasks
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: Authorization
+        in: header
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - new
+          - active
+          - completed
+          - cancelled
+          - archived
+          default: cancelled
+      responses:
+        '200':
+          description: task status changed
+  "/api/v1/tags":
+    get:
+      summary: Lists available tags
+      tags:
+      - Tags
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: Authorization
+        in: header
+        schema:
+          type: string
+      responses:
+        '200':
+          description: tags found
+  "/api/v1/task_events":
+    get:
+      summary: Lists task events in a calendar window
+      tags:
+      - TaskEvents
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: Authorization
+        in: header
+        schema:
+          type: string
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: statuses[]
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - planned
+            - in_progress
+            - done
+            - missed
+            - cancelled
+        style: form
+        explode: true
+      responses:
+        '200':
+          description: task events found
+  "/api/v1/task_events/{id}":
+    patch:
+      summary: Updates task event fields
+      tags:
+      - TaskEvents
+      security:
+      - bearerAuth: []
+      description: TaskEvent fields can be updated only while the task event status
+        is planned.
+      parameters:
+      - name: Authorization
+        in: header
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: task_event[title]
+        in: query
+        required: false
+        schema:
+          type: string
+          default: Updated event title
+      - name: task_event[description]
+        in: query
+        required: false
+        schema:
+          type: string
+          default: Updated event description
+      - name: task_event[scheduled_at]
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+          example: '2026-05-14T14:00:00+03:00'
+      responses:
+        '200':
+          description: task event updated
+        '400':
+          description: task event is not editable after planned status
+  "/api/v1/task_events/{id}/status":
+    patch:
+      summary: Changes task event status
+      tags:
+      - TaskEvents
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: Authorization
+        in: header
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - planned
+          - in_progress
+          - done
+          - missed
+          - cancelled
+          default: in_progress
+      responses:
+        '200':
+          description: task event status changed
+  "/api/v1/users":
+    post:
+      summary: Registers a user
+      tags:
+      - Users
+      security: []
+      parameters:
+      - name: user[email]
+        in: query
+        required: true
+        schema:
+          type: string
+          format: email
+          default: doctor@example.test
+      responses:
+        '201':
+          description: user registered
+  "/api/v1/auth/token":
+    post:
+      summary: Generates a JWT for a user
+      tags:
+      - Auth
+      security: []
+      parameters:
+      - name: email
+        in: query
+        required: true
+        schema:
+          type: string
+          format: email
+          default: doctor@example.test
+      responses:
+        '200':
+          description: token generated
 servers:
 - url: http://{defaultHost}
   variables:

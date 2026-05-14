@@ -6,6 +6,8 @@ module TaskEvents
     end
 
     def call
+      validate_editable_status!
+
       task_event.update!(attributes)
       task_event
     end
@@ -13,5 +15,11 @@ module TaskEvents
     private
 
     attr_reader :task_event, :attributes
+
+    def validate_editable_status!
+      return if task_event.status_planned?
+
+      raise ArgumentError, "task event fields can only be updated while task event is planned"
+    end
   end
 end

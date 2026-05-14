@@ -28,8 +28,11 @@ module Tasks
     def materialize_initial_events(task)
       return unless task.status_active?
 
-      TaskEvents::MaterializeWindow.new(user:, from: Time.zone.today, to: 31.days.from_now.to_date,
-                                        scope: Task.where(id: task.id)).call
+      from = Time.zone.today
+      to = [31.days.from_now.to_date, TaskEvents::Calendar.local_date(task.scheduled_at)].min
+      return if to < from
+
+      TaskEvents::MaterializeWindow.new(user:, from:, to:, scope: Task.where(id: task.id)).call
     end
   end
 end
