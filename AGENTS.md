@@ -33,10 +33,15 @@ Rails API-only модуль трекера задач для медицинск�
 
 - `TaskEvent` копирует данные из `Task` при materialization.
 - Изменение `RecurrenceRule` не меняет уже созданные `TaskEvent`.
+- Для recurring tasks `RecurrenceRule.starts_on` задает начало генерации; если он пустой, начало берется от даты создания `Task`.
+- `Task.scheduled_at` является верхним пределом генерации `TaskEvent` и не должен превышаться.
+- Поля `Task` можно корректировать только в статусе `new`; смена статуса выполняется отдельным status endpoint.
+- Поля `TaskEvent` можно корректировать только в статусе `planned`; смена статуса выполняется отдельным status endpoint.
 - Перенос `TaskEvent.scheduled_at` разрешен только внутри той же даты `Europe/Moscow`.
 - Уникальность события защищена индексом `task_id + date(scheduled_at)` в московской календарной зоне.
 - Обычный API не удаляет исторические `TaskEvent`; используется status `cancelled`.
 - `Task` с историческими событиями архивируется вместо физического удаления.
+- Публичные endpoints регистрации пользователя и выдачи JWT являются тестовым вариантом авторизации; публичная регистрация принимает только `email`.
 
 ## Команды
 
@@ -48,6 +53,9 @@ RAILS_ENV=test bundle exec rspec
 RAILS_ENV=test bundle exec rails rswag:specs:swaggerize
 docker compose up --build
 ```
+
+В Docker Compose PostgreSQL публикуется на порту хоста `5433`, внутренний порт контейнера остается `5432`.
+Docker entrypoint web-контейнера при запуске Rails server выполняет pending migrations, если они есть.
 
 ## Документация
 

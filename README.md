@@ -24,11 +24,15 @@ docker compose up --build
 
 Приложение будет доступно на `http://localhost:3000`.
 
+PostgreSQL из Docker Compose публикуется на порту хоста `5433`, внутри контейнера используется стандартный `5432`.
+
 Подготовка БД внутри контейнера:
 
 ```bash
 docker compose run --rm web bin/rails db:prepare db:seed
 ```
+
+При запуске web-контейнера через Rails server entrypoint проверяет pending migrations и выполняет `db:migrate`, если они есть.
 
 Для запуска без Docker нужен PostgreSQL и переменные подключения:
 
@@ -67,12 +71,16 @@ OpenAPI файл сохраняется в `openapi/v1/openapi.yaml`.
 
 Основные endpoints:
 
+- `POST /api/v1/users`
+- `POST /api/v1/auth/token`
 - `GET /api/v1/tasks?from=YYYY-MM-DD&to=YYYY-MM-DD&statuses[]=active`
 - `GET /api/v1/tasks/:id`
 - `POST /api/v1/tasks`
 - `PATCH /api/v1/tasks/:id`
 - `PATCH /api/v1/tasks/:id/status`
 - `DELETE /api/v1/tasks/:id`
+- `GET /api/v1/tags`
+- `GET /api/v1/task_events?from=YYYY-MM-DD&to=YYYY-MM-DD&statuses[]=planned`
 - `GET /api/v1/task_events/:id`
 - `PATCH /api/v1/task_events/:id`
 - `PATCH /api/v1/task_events/:id/status`
@@ -88,6 +96,13 @@ Authorization: Bearer <token>
 ```
 
 Payload должен содержать `sub` с id пользователя. В коде генерация и проверка токена находятся в `JwtToken`; секрет берется из `JWT_SECRET`, а при его отсутствии из Rails `secret_key_base`.
+
+Для тестового сценария доступны публичные endpoints:
+
+- `POST /api/v1/users` регистрирует пользователя по `email` и возвращает JWT;
+- `POST /api/v1/auth/token` выдает JWT по `email` существующего пользователя.
+
+Публичная регистрация принимает только `email`; передать `role` через нее нельзя. Это демонстрационный вариант авторизации для понимания работы API. Для промышленного проекта рекомендуется заменить его на Devise или аналогичный механизм с подтверждением почты и паролями.
 
 Pundit `policy_scope` ограничивает списки текущим пользователем.
 
@@ -111,6 +126,10 @@ Pundit `policy_scope` ограничивает списки текущим по�
 
 `TaskEvent.scheduled_at` можно переносить только внутри той же календарной даты `Europe/Moscow`. Уникальность события защищена индексом `task_id + date(scheduled_at)` в московской календарной зоне.
 
+Поля `Task` можно редактировать только пока задача находится в статусе `new`. Смена статуса выполняется отдельным endpoint `PATCH /api/v1/tasks/:id/status`.
+
+Поля `TaskEvent` можно редактировать только пока событие находится в статусе `planned`. Смена статуса выполняется отдельным endpoint `PATCH /api/v1/task_events/:id/status`.
+
 Повторяемость поддерживает:
 
 - `daily`
@@ -120,12 +139,16 @@ Pundit `policy_scope` ограничивает списки текущим по�
 
 Изменение `RecurrenceRule` влияет только на будущую генерацию и не меняет уже созданные `TaskEvent`.
 
+Для повторяемых задач `RecurrenceRule.starts_on` задает начало генерации. Если `starts_on` не указан, старт берется от даты создания `Task`. `Task.scheduled_at` является верхним пределом генерации событий и не должен превышаться.
+
 ## Rolling materialization и missed events
 
 События не создаются бесконечно вперед. `TaskEvents::MaterializeWindow` генерирует `planned` события в ограниченном окне:
 
 - default window: `31` день;
 - hard max: `92` дня.
+
+При первичной генерации после создания активной задачи или перевода задачи в `active` окно дополнительно ограничивается датой `Task.scheduled_at`. Если эта дата уже раньше текущей даты, первичная генерация пропускается.
 
 `TaskEvents::MaterializeMissed` материализует прошедшее окно и переводит просроченные незавершенные события в `missed`.
 

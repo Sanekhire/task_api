@@ -59,3 +59,7 @@
 - `TaskEvents::MaterializeWindow` скорректирован: для recurring tasks старт по умолчанию берется из `task.created_at`, а окончание дополнительно ограничивается датой `task.scheduled_at`; расчет daily interval использует тот же старт.
 - Добавлен service spec для `monthly_day` без `starts_on`, который генерирует события от даты создания задачи и не выходит за `Task.scheduled_at`.
 - Проверки: `RAILS_ENV=test bundle exec rspec spec/services/task_events/materialize_window_spec.rb spec/services/tasks/create_spec.rb spec/services/tasks/change_status_spec.rb spec/requests/api/v1/tasks_spec.rb`, `bundle exec rubocop app/services/task_events/materialize_window.rb spec/services/task_events/materialize_window_spec.rb`.
+- Пользователь попросил проверить текущие изменения, при отсутствии замечаний выполнить commit и после commit обновить `README.md` и `AGENTS.md`.
+- Перед commit выполнены проверки: `RAILS_ENV=test bundle exec rspec` — 41 examples, 0 failures; `bundle exec rubocop` — 79 files, no offenses; `bash -n bin/docker-entrypoint`; `docker compose config`; `RAILS_ENV=test bundle exec rails rswag:specs:swaggerize` — 27 examples, 0 failures.
+- Замечаний по текущему diff не найдено. Выполнен commit `19a2d1a` с изменениями: `Enhance task API workflows`.
+- После commit обновлены `README.md` и `AGENTS.md` на основании зафиксированного состояния проекта.
